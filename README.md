@@ -1,16 +1,79 @@
-# React + Vite
+# Safar AI — Shera Travels Automation Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An AI-assisted travel operations product for qualifying WhatsApp leads, creating personalised itineraries, scheduling follow-ups and handing sensitive conversations to people.
 
-Currently, two official plugins are available:
+The repository runs without paid services in demo mode. Gemini and Baileys are optional server-side integrations; credentials are never included in the web bundle.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Product surfaces
 
-## React Compiler
+- Responsive React web app with operations overview, multilingual inbox, journey builder and automation control.
+- Node API for leads, conversations, messages, itinerary generation and automation rules.
+- Automation worker with scheduling, idempotency, retry/backoff, opt-out suppression and language-aware templates.
+- Supabase/Postgres migrations with tenant isolation and row-level security.
+- Deterministic demo data and tests for all backend workflows.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
 
-## Expanding the ESLint configuration
+Requires Node 20 or newer. Open three terminals:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install
+npm run api
+```
+
+```bash
+npm run worker
+```
+
+```bash
+npm run dev
+```
+
+Open the Vite URL shown in the third terminal. The normal defaults are web `http://127.0.0.1:5173`, API `http://127.0.0.1:8787`, and worker health `http://127.0.0.1:8788/healthz`.
+
+## Optional Gemini connection
+
+Copy `apps/api/.env.example`, set `GEMINI_API_KEY`, and start the API with Node's environment-file support:
+
+```bash
+node --env-file=apps/api/.env apps/api/src/server.js
+```
+
+If Gemini is absent, rate-limited or unavailable, the API returns a deterministic itinerary so the workflow never breaks.
+
+## Optional WhatsApp connection
+
+The worker uses a simulated adapter by default. Real Baileys operation is deliberately double-gated:
+
+```bash
+cd apps/worker
+npm install
+WHATSAPP_ADAPTER=baileys \
+ALLOW_REAL_WHATSAPP=true \
+WHATSAPP_AUTH_DIR=/secure/non-repository/path \
+npm start
+```
+
+Baileys is an unofficial WhatsApp Web client and can create account reliability or restriction risks. Meta's official WhatsApp Cloud API is recommended for commercial or regulated deployments.
+
+## Verification
+
+```bash
+npm run build
+npm run test:product
+npx eslint src/App.jsx src/lib/productApi.js
+```
+
+## Production checklist
+
+Before processing real customer data:
+
+1. Apply the Supabase migrations and verify tenant RLS with separate test users.
+2. Replace the in-memory API/worker stores with Postgres and a durable queue.
+3. Use Supabase Auth or another server-verified identity provider; do not use the legacy localStorage authentication code.
+4. Keep Gemini keys, Supabase service keys and WhatsApp session state in a secret manager.
+5. Put the API and worker behind TLS, tenant authorization, audit logging and monitoring.
+6. Obtain WhatsApp consent, enforce quiet hours and immediately honor STOP/opt-out requests.
+7. Use licensed/open destination knowledge with recorded source URLs; do not describe retrieval-augmented generation as model training.
+
+The older catalogue/admin pages remain in the repository for migration reference but are not reachable from the new product interface.

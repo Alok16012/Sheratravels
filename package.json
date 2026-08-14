@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "api": "node apps/api/src/server.js",
+    "worker": "node apps/worker/src/index.js",
+    "worker:demo": "node apps/worker/src/demo.js",
+    "test:product": "node --test apps/api/test/*.test.js apps/worker/test/*.test.js tests/*.test.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.103.0",
