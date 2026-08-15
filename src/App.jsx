@@ -1,131 +1,120 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { Toaster } from 'react-hot-toast'
-import { PackageProvider } from './context/PackageContext'
-import { CRMProvider }     from './context/CRMContext'
-import { BookingProvider } from './context/BookingContext'
-import { isAdmin, hasAccess } from './lib/auth'
+import { useEffect, useMemo, useState } from 'react'
+import toast, { Toaster } from 'react-hot-toast'
+import './App.css'
+import './polish.css'
+import { productApi } from './lib/productApi'
 
-// Each page is its own lazy chunk so the browser only downloads the code
-// for the page the user actually opens, instead of one giant bundle upfront.
+const seedLeads = [
+  { name: 'Aarav Mehta', initials: 'AM', place: 'Kashmir', value: '₹1.84L', stage: 'Itinerary sent', color: '#f3c66b', language: 'Hindi', time: '2m' },
+  { name: 'Sara Khan', initials: 'SK', place: 'Umrah', value: '₹2.40L', stage: 'AI qualifying', color: '#a8deba', language: 'Urdu', time: '8m' },
+  { name: 'Rohan & Maya', initials: 'RM', place: 'Bali', value: '₹3.10L', stage: 'Human review', color: '#a8c7ef', language: 'English', time: '17m' },
+  { name: 'Neha Gupta', initials: 'NG', place: 'Dubai', value: '₹1.28L', stage: 'Follow-up due', color: '#efb1bd', language: 'Hinglish', time: '31m' },
+]
 
-// Itinerary Maker pages
-const Home    = lazy(() => import('./pages/Home'))
-const Editor  = lazy(() => import('./pages/Editor'))
-const Admin   = lazy(() => import('./pages/Admin'))
+const automations = [
+  { icon: '✦', name: 'New inquiry concierge', trigger: 'Inbound message', runs: 284, success: 98.6, active: true },
+  { icon: '↗', name: 'Itinerary delivery check', trigger: '2 hours after send', runs: 126, success: 96.8, active: true },
+  { icon: '◷', name: 'Trip reminder sequence', trigger: '7 days before trip', runs: 73, success: 100, active: true },
+  { icon: '⌁', name: 'Cold lead revival', trigger: 'No reply for 48 hours', runs: 91, success: 88.4, active: false },
+]
 
-// CRM pages
-const Dashboard     = lazy(() => import('./pages/crm/Dashboard'))
-const Leads         = lazy(() => import('./pages/crm/Leads'))
-const Bookings      = lazy(() => import('./pages/crm/Bookings'))
-const BookingDetail = lazy(() => import('./pages/crm/BookingDetail'))
+const nav = [['overview','Overview'], ['inbox','AI Inbox'], ['journey','Journey Builder'], ['automation','Automations']]
+const heroSlides = [
+  { place:'Kashmir · India', title:'Dal Lake at first light', image:'/assets/kashmir-hero-v2.png', cardImage:'/assets/kashmir-experience-v1.png', lead:'New Kashmir enquiry', detail:'Hindi · Anniversary · ₹1.5–2L', score:92 },
+  { place:'Bali · Indonesia', title:'Ubud, shaped around you', image:'/assets/bali-hero-v2.png', cardImage:'/assets/bali-experience-v1.png', lead:'Bali honeymoon request', detail:'English · Wellness · ₹2.8–3.5L', score:88 },
+  { place:'Makkah · Saudi Arabia', title:'A journey with purpose', image:'/assets/umrah-hero-v2.png', cardImage:'/assets/umrah-experience-v1.png', lead:'Family Umrah enquiry', detail:'Urdu · 6 travellers · ₹6–7L', score:95 },
+]
 
-// Itinerary listing
-const Itinerary = lazy(() => import('./pages/Itinerary'))
-
-// Resources & Admin (placeholders)
-const Invoices  = lazy(() => import('./pages/Invoices'))
-const InvoiceGenerator = lazy(() => import('./pages/InvoiceGenerator'))
-const Hotels    = lazy(() => import('./pages/Hotels'))
-const Cabs      = lazy(() => import('./pages/Cabs'))
-const Photos    = lazy(() => import('./pages/Photos'))
-const Income    = lazy(() => import('./pages/Income'))
-const Expenses  = lazy(() => import('./pages/Expenses'))
-const AuditLogs = lazy(() => import('./pages/AuditLogs'))
-const UserManagement = lazy(() => import('./pages/UserManagement'))
-const WebsiteContent = lazy(() => import('./pages/WebsiteContent'))
-const WebsitePackages = lazy(() => import('./pages/WebsitePackages'))
-const NewsletterSubscribers = lazy(() => import('./pages/NewsletterSubscribers'))
-
-// Auth & Public
-const Login       = lazy(() => import('./pages/Login'))
-const BookingForm = lazy(() => import('./pages/BookingForm'))
-
-// Layout
-import MainLayout from './components/MainLayout'
-
-function PageFallback() {
-  return <div className="loading-state"><div className="spinner" /></div>
+function Icon({ name }) {
+  const paths = { overview:'M4 13h6V4H4v9Zm10 7h6V11h-6v9ZM4 20h6v-4H4v4Zm10-12h6V4h-6v4Z', inbox:'M4 4h16v13H7l-3 3V4Zm4 5h8M8 13h5', journey:'M4 19c5-8 11 0 16-10M5 6h.01M19 18h.01', automation:'M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83' }
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths[name]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></svg>
 }
 
-// Styles
-import './styles/index.css'
-
-const ProtectedRoute = ({ children, module }) => {
-  const isAuth = localStorage.getItem('shara_auth') === 'true'
-  if (!isAuth) return <Navigate to="/login" replace />
-  if (module && !hasAccess(module)) return <Navigate to="/" replace />
-  return <MainLayout>{children}</MainLayout>
+function Sidebar({ active, setActive, open, setOpen }) {
+  return <aside className={`side ${open ? 'open' : ''}`}>
+    <button className="close-mobile" onClick={() => setOpen(false)} aria-label="Close navigation">×</button>
+    <div className="brand"><span className="brand-mark">s</span><span>safar<span className="dot">.</span>ai</span></div>
+    <div className="workspace"><div className="avatar">ST</div><div><b>Shera Travels</b><small>Growth workspace</small></div><span>⌄</span></div>
+    <nav aria-label="Main navigation">
+      <p>WORKSPACE</p>
+      {nav.map(([id,label]) => <button key={id} className={active===id?'active':''} onClick={() => {setActive(id);setOpen(false)}}><Icon name={id}/>{label}{id==='inbox'&&<em>4</em>}</button>)}
+      <p>INTELLIGENCE</p>
+      <button className={active==='knowledge'?'active':''} onClick={() => {setActive('knowledge');setOpen(false)}}><span className="nav-glyph">⌘</span>Knowledge</button>
+      <button className={active==='analytics'?'active':''} onClick={() => {setActive('analytics');setOpen(false)}}><span className="nav-glyph">⌁</span>Analytics</button>
+    </nav>
+    <div className="connect-card"><span className="live-dot"/><b>WhatsApp sandbox</b><small>Baileys worker simulated</small><button onClick={() => toast.success('Demo channel health check passed')}>Check connection</button></div>
+    <div className="profile"><div className="avatar warm">AK</div><div><b>Amar Khan</b><small>Administrator</small></div><span>•••</span></div>
+  </aside>
 }
 
-const AdminRoute = ({ children }) => {
-  const isAuth = localStorage.getItem('shara_auth') === 'true'
-  if (!isAuth) return <Navigate to="/login" replace />
-  if (!isAdmin()) return <Navigate to="/" replace />
-  return <MainLayout>{children}</MainLayout>
+function Topbar({ setOpen, onAction }) {
+  return <header className="topbar"><button className="menu" onClick={()=>setOpen(true)} aria-label="Open navigation">☰</button><div><span className="pulse"/>All systems operational <i>• DEMO</i></div><div className="top-actions"><button aria-label="Search" onClick={()=>onAction('search')}>⌕</button><button aria-label="Notifications" onClick={()=>onAction('notifications')}>♢<em/></button><button className="primary" onClick={()=>onAction('lead')}>＋ Add lead</button></div></header>
 }
 
-const StandaloneRoute = ({ children }) => {
-  const isAuth = localStorage.getItem('shara_auth') === 'true'
-  return isAuth ? children : <Navigate to="/login" replace />
+function Overview({ setActive, leads }) {
+  const [slide,setSlide]=useState(0)
+  const [paused,setPaused]=useState(false)
+  useEffect(()=>{if(paused)return;const timer=setInterval(()=>setSlide(value=>(value+1)%heroSlides.length),6500);return()=>clearInterval(timer)},[paused])
+  const scene=heroSlides[slide]
+  return <>
+    <section className="hero">
+      <div className="hero-copy"><span className="eyebrow">✦ AI-POWERED TRAVEL OPERATIONS</span><h1>Your agency,<br/><em>always in motion.</em></h1><p>Qualify leads, craft personal journeys and follow up in every customer’s language—directly on WhatsApp.</p><div className="hero-buttons"><button className="primary large" onClick={()=>setActive('inbox')}>Open AI inbox <span>→</span></button><button className="ghost large" onClick={()=>setActive('journey')}>Build an itinerary</button></div><div className="trust"><span>↗ 42% faster conversion</span><span>◎ 4 languages active</span></div></div>
+      <div className="hero-visual" style={{backgroundImage:`linear-gradient(90deg,#24382f28,#14251e08),url('${scene.image}')`}} onMouseEnter={()=>setPaused(true)} onMouseLeave={()=>setPaused(false)}>
+        <div className="live-run-card">
+          <div className="run-head"><span><i/> LIVE AUTOMATION</span><b>{scene.lead}</b><small>Started 34 seconds ago</small></div>
+          <div className="run-step complete"><i>✓</i><div><b>Lead qualified</b><small>{scene.detail}</small></div><time>0.8s</time></div>
+          <div className="run-step complete"><i>✓</i><div><b>Preferences captured</b><small>Luxury stay · Vegetarian · Slow pace</small></div><time>1.2s</time></div>
+          <div className="run-step active"><i>✦</i><div><b>Building personalised journey</b><small>Curating 5 days across Kashmir</small></div><time>Now</time></div>
+          <div className="run-footer"><span>Safar AI agent</span><strong>{scene.score} <small>lead score</small></strong></div>
+        </div>
+        <div className="destination-tag"><span>{scene.place}</span><b>{scene.title}</b></div>
+        <div className="hero-controls"><button onClick={()=>setSlide((slide+2)%3)} aria-label="Previous hero">←</button><div>{heroSlides.map((item,i)=><button key={item.place} className={i===slide?'active':''} onClick={()=>setSlide(i)} aria-label={`Show ${item.place}`}><i/></button>)}</div><button onClick={()=>setSlide((slide+1)%3)} aria-label="Next hero">→</button></div>
+      </div>
+    </section>
+    <section className="metrics scroll-reveal">
+      {[['284','Conversations','+18.2%'],['67','Qualified leads','+12.4%'],['43','Journeys created','+24.1%'],['₹18.4L','Pipeline value','+9.8%']].map((m,i)=><div key={m[1]}><span className={`metric-icon m${i}`}>{['◌','↗','✦','₹'][i]}</span><div><small>{m[1]}</small><b>{m[0]}</b></div><em>{m[2]}</em></div>)}
+    </section>
+    <section className="experience-strip scroll-reveal"><div className="experience-head"><div><span className="eyebrow">LIVE JOURNEY LAB</span><h2>Three markets. One intelligent workflow.</h2></div><button onClick={()=>setActive('journey')}>Explore journey studio →</button></div><div className="experience-grid">{heroSlides.map((item,i)=><button key={item.place} className="experience-card" onClick={()=>setSlide(i)} style={{backgroundImage:`linear-gradient(180deg,transparent 25%,#10231dda 100%),url('${item.cardImage}')`}}><span>0{i+1}</span><div><small>{item.place}</small><b>{item.title}</b><em>Open live scenario ↗</em></div></button>)}</div></section>
+    <div className="grid-two scroll-reveal">
+      <section className="panel conversations"><div className="panel-head"><div><h2>Live conversations</h2><p>AI is handling 3 conversations now</p></div><button onClick={()=>setActive('inbox')}>View inbox →</button></div>{leads.map((l,i)=><button className="lead-row" key={l.name} onClick={()=>setActive('inbox')}><span className="avatar" style={{background:l.color}}>{l.initials}</span><span><b>{l.name}</b><small>{l.place} · {l.language}</small></span><span className={`status s${i}`}>{l.stage}</span><span className="lead-value"><b>{l.value}</b><small>{l.time} ago</small></span></button>)}</section>
+      <section className="panel activity"><div className="panel-head"><div><h2>Automation pulse</h2><p>Last 24 hours</p></div><span className="active-pill"><i/> Live</span></div><div className="donut-wrap"><div className="donut"><strong>94%</strong><span>automated</span></div><div className="legend"><span><i className="green"/>Handled by AI <b>267</b></span><span><i className="blue"/>Human assisted <b>14</b></span><span><i className="cream"/>Escalated <b>3</b></span></div></div><div className="pulse-footer"><span>↯ 18.6 hrs <small>team time saved</small></span><span>◷ 34 sec <small>avg. response</small></span></div></section>
+    </div>
+  </>
 }
 
-export default function App() {
-  return (
-    <BrowserRouter>
-      <PackageProvider>
-        <CRMProvider>
-          <BookingProvider>
-            <Suspense fallback={<PageFallback />}>
-            <Routes>
-              {/* ── Public ── */}
-              <Route path="/login" element={<Login />} />
-              <Route path="/booking/form/:token" element={<BookingForm />} />
-
-              {/* ── Protected Dashboard ── */}
-              <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
-              <Route path="/itinerary" element={<ProtectedRoute module="itinerary"><Itinerary /></ProtectedRoute>} />
-              <Route path="/editor/:id" element={<StandaloneRoute><Editor /></StandaloneRoute>} />
-              <Route path="/admin" element={<ProtectedRoute module="admin"><Admin /></ProtectedRoute>} />
-              <Route path="/users" element={<AdminRoute><UserManagement /></AdminRoute>} />
-              <Route path="/website-content" element={<AdminRoute><WebsiteContent /></AdminRoute>} />
-              <Route path="/website-packages" element={<AdminRoute><WebsitePackages /></AdminRoute>} />
-              <Route path="/newsletter" element={<ProtectedRoute module="leads"><NewsletterSubscribers /></ProtectedRoute>} />
-
-              <Route path="/leads" element={<ProtectedRoute module="leads"><Leads /></ProtectedRoute>} />
-              <Route path="/bookings" element={<ProtectedRoute module="bookings"><Bookings /></ProtectedRoute>} />
-              <Route path="/bookings/:id" element={<ProtectedRoute module="bookings"><BookingDetail /></ProtectedRoute>} />
-
-              {/* ── Operations / Resources / Admin ── */}
-              <Route path="/invoices" element={<ProtectedRoute module="invoices"><Invoices /></ProtectedRoute>} />
-              <Route path="/invoices/new" element={<ProtectedRoute module="invoices"><InvoiceGenerator /></ProtectedRoute>} />
-              <Route path="/invoices/:id/edit" element={<ProtectedRoute module="invoices"><InvoiceGenerator /></ProtectedRoute>} />
-              <Route path="/hotels" element={<ProtectedRoute module="hotels"><Hotels /></ProtectedRoute>} />
-              <Route path="/cabs" element={<ProtectedRoute module="cabs"><Cabs /></ProtectedRoute>} />
-              <Route path="/photos" element={<ProtectedRoute module="photos"><Photos /></ProtectedRoute>} />
-              <Route path="/income" element={<ProtectedRoute module="income"><Income /></ProtectedRoute>} />
-              <Route path="/expenses" element={<ProtectedRoute module="expenses"><Expenses /></ProtectedRoute>} />
-              <Route path="/audit-logs" element={<ProtectedRoute module="audit_logs"><AuditLogs /></ProtectedRoute>} />
-            </Routes>
-            </Suspense>
-
-            <Toaster
-              position="bottom-center"
-              toastOptions={{
-                style: {
-                  borderRadius: '10px',
-                  background: '#1a1a1a',
-                  color: '#fff',
-                  fontSize: '13px',
-                  fontFamily: 'Inter, sans-serif',
-                },
-                success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
-                error:   { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
-              }}
-            />
-          </BookingProvider>
-        </CRMProvider>
-      </PackageProvider>
-    </BrowserRouter>
-  )
+function Inbox({ leads }) {
+  const [selected,setSelected]=useState(0); const [text,setText]=useState(''); const [msgs,setMsgs]=useState(['Hi! We are planning a Kashmir trip in October for our anniversary.','Lovely choice! I can build a relaxed 5-day anniversary plan. Do you prefer boutique stays or luxury resorts?'])
+  const send=async()=>{if(!text.trim())return;const body=text;setMsgs(x=>[...x,body]);setText('');try{const result=await productApi.sendMessage({conversationId:'demo-aarav',body,language:leads[selected].language});setMsgs(x=>[...x,result.reply||'Thanks — I’ve saved that preference and updated your journey draft. ✦'])}catch{setTimeout(()=>setMsgs(x=>[...x,'Thanks — I’ve saved that preference and updated your journey draft. ✦']),350)}}
+  return <section className="page-section"><div className="page-title"><div><span className="eyebrow">AI CONCIERGE</span><h1>One inbox. Every journey.</h1><p>Multilingual conversations qualified and routed automatically.</p></div><span className="active-pill"><i/> 3 AI agents active</span></div><div className="inbox-shell"><aside className="contact-list">{leads.map((l,i)=><button className={selected===i?'selected':''} onClick={()=>setSelected(i)} key={l.name}><span className="avatar" style={{background:l.color}}>{l.initials}</span><span><b>{l.name}</b><small>{i?'Travel enquiry received':'Luxury resorts sound perfect…'}</small></span><time>{l.time}</time></button>)}</aside><main className="conversation"><div className="conv-head"><span className="avatar" style={{background:leads[selected].color}}>{leads[selected].initials}</span><div><b>{leads[selected].name}</b><small>WhatsApp · {leads[selected].language}</small></div><span className="ai-badge">✦ AI handling</span><button onClick={()=>toast.success('Conversation assigned to you')}>Take over</button></div><div className="messages">{msgs.map((m,i)=><div key={i} className={`bubble ${i%2?'outgoing':'incoming'}`}>{m}<small>{i%2?'Delivered · AI':'WhatsApp'}</small></div>)}</div><div className="reply"><button>＋</button><input value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>e.key==='Enter'&&send()} placeholder="Reply or let AI continue…"/><button className="primary" onClick={send}>Send ↑</button></div></main><aside className="insights"><span className="eyebrow">LIVE INTELLIGENCE</span><div className="score-ring"><strong>92</strong><small>lead score</small></div><dl><dt>Intent</dt><dd>Anniversary trip</dd><dt>Budget</dt><dd>₹1.5L – ₹2L</dd><dt>Travel window</dt><dd>12–17 October</dd><dt>Preferences</dt><dd>Boutique · Scenic · Slow</dd></dl><button className="primary" onClick={()=>toast.success('Journey draft generated')}>✦ Generate journey</button></aside></div></section>
 }
+
+function Journey() {
+  const [generated,setGenerated]=useState(false); const [form,setForm]=useState({destination:'Kashmir',days:'5',travellers:'2',style:'Slow luxury'});
+  const itinerary=useMemo(()=>['Arrive in Srinagar · Dal Lake sunset','Old City stories · Mughal gardens','Gulmarg gondola · Alpine picnic','Pahalgam valley · Riverside dinner','Slow morning · Departure'],[])
+  const generate=async(e)=>{e.preventDefault();setGenerated(true);try{await productApi.generateItinerary(form);toast.success('Journey generated by product API')}catch{toast.success('Journey generated in offline demo mode')}}
+  const save=()=>{localStorage.setItem('safar_itinerary_draft',JSON.stringify(form));toast.success('Draft saved in this browser')};const queue=()=>{const items=JSON.parse(localStorage.getItem('safar_outbox')||'[]');items.push({...form,status:'queued-demo',createdAt:new Date().toISOString()});localStorage.setItem('safar_outbox',JSON.stringify(items));toast.success('Added to the demo WhatsApp outbox')}
+  return <section className="page-section"><div className="page-title"><div><span className="eyebrow">JOURNEY STUDIO</span><h1>From a message to a memory.</h1><p>Generate personal, editable itineraries in seconds.</p></div><button className="ghost" onClick={save}>Save draft</button></div><div className="builder"><form className="builder-form" onSubmit={generate}><h2>Trip brief</h2><label>Destination<input value={form.destination} onChange={e=>setForm({...form,destination:e.target.value})}/></label><div className="form-row"><label>Days<input type="number" value={form.days} onChange={e=>setForm({...form,days:e.target.value})}/></label><label>Travellers<input type="number" value={form.travellers} onChange={e=>setForm({...form,travellers:e.target.value})}/></label></div><label>Travel style<select value={form.style} onChange={e=>setForm({...form,style:e.target.value})}><option>Slow luxury</option><option>Adventure</option><option>Family comfort</option><option>Spiritual</option></select></label><label>Notes<textarea defaultValue="Anniversary trip, boutique stays, vegetarian food, scenic experiences."/></label><button className="primary large" type="submit">✦ Generate with AI</button><small className="demo-note">Uses the product API when connected, with a curated offline fallback.</small></form><div className={`journey-preview ${generated?'generated':''}`}><div className="preview-photo"><div className="preview-overlay"><span>YOUR PERSONAL JOURNEY</span><h2>{form.destination},<br/>made for you.</h2><p>{form.days} days · {form.travellers} travellers · {form.style}</p></div></div><div className="timeline">{itinerary.slice(0,Number(form.days)||5).map((item,i)=><div key={item}><span>{String(i+1).padStart(2,'0')}</span><div><small>DAY {i+1}</small><b>{item}</b></div></div>)}</div><div className="preview-actions"><button className="ghost" onClick={()=>window.print()}>Print / Save PDF</button><button className="primary" onClick={queue}>Send on WhatsApp →</button></div></div></div></section>
+}
+
+function Automations() {
+  const [rules,setRules]=useState(automations); const toggle=i=>setRules(r=>r.map((x,n)=>n===i?{...x,active:!x.active}:x));
+  const addRule=()=>{const name=prompt('Automation name','Payment reminder');if(!name)return;setRules(items=>[...items,{icon:'✦',name,trigger:'Manual demo trigger',runs:0,success:100,active:true}]);toast.success('Automation created and enabled')}
+  return <section className="page-section"><div className="page-title"><div><span className="eyebrow">AUTOMATION ENGINE</span><h1>Follow up without falling behind.</h1><p>Consent-aware sequences, reminders and handoffs that run around the clock.</p></div><button className="primary" onClick={addRule}>＋ New automation</button></div><div className="automation-banner"><div><span>✦</span><h2>1,284 actions automated</h2><p>Your team saved an estimated 18.6 hours this week.</p></div><div className="mini-bars">{[42,74,58,90,66,82,96].map((v,i)=><i key={i} style={{height:`${v}%`}}/>)}</div></div><div className="rule-list"><div className="rule-header"><span>Automation</span><span>Trigger</span><span>Runs</span><span>Success</span><span>Status</span></div>{rules.map((a,i)=><div className="rule" key={a.name}><span className="rule-name"><i>{a.icon}</i><b>{a.name}</b></span><span>{a.trigger}</span><span>{a.runs}</span><span>{a.success}%</span><button className={`switch ${a.active?'on':''}`} onClick={()=>toggle(i)} aria-label={`Toggle ${a.name}`}><i/></button></div>)}</div><div className="guardrail"><span>☂</span><div><b>Built-in safety guardrails</b><p>STOP/opt-out detection, quiet hours, duplicate prevention, retry limits and human handoff are enabled in the demo logic.</p></div><button onClick={()=>toast('STOP suppression · 9 PM–8 AM quiet hours · 3 retry limit')}>View policy</button></div></section>
+}
+
+function Knowledge(){const[sources,setSources]=useState([{name:'Incredible India destination guide',type:'Open data',status:'Synced',chunks:184},{name:'Shera hotel playbook',type:'Team note',status:'Synced',chunks:62},{name:'Umrah traveller checklist',type:'Licensed guide',status:'Review',chunks:41}]);return <section className="page-section"><div className="page-title"><div><span className="eyebrow">KNOWLEDGE</span><h1>Answers grounded in your expertise.</h1><p>Curated sources used by the demo concierge—never hidden model training.</p></div><button className="primary" onClick={()=>{const name=prompt('Source name','Local destination notes');if(name)setSources(s=>[...s,{name,type:'Team note',status:'Processing',chunks:0}])}}>＋ Add source</button></div><div className="knowledge-grid">{sources.map((s,i)=><article className="source-card" key={s.name}><span>{['⌘','▤','✦','◫'][i%4]}</span><div><b>{s.name}</b><small>{s.type} · {s.chunks} indexed sections</small></div><em className={s.status==='Synced'?'ok':''}>{s.status}</em><button onClick={()=>toast.success(`${s.name} re-indexed`)}>↻ Sync</button></article>)}</div></section>}
+
+function Analytics({leads}){return <section className="page-section"><div className="page-title"><div><span className="eyebrow">PERFORMANCE</span><h1>Know what moves a traveller.</h1><p>Interactive dummy analytics across the complete conversion journey.</p></div><button className="ghost" onClick={()=>{const blob=new Blob(['name,destination,value\n'+leads.map(x=>`${x.name},${x.place},${x.value}`).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='safar-demo-leads.csv';a.click();URL.revokeObjectURL(a.href)}}>Export CSV ↓</button></div><div className="analytics-cards">{[['71%','Qualification rate','+12%'],['34 sec','First response','−18 sec'],['₹46K','Average booking','+8%']].map(x=><article key={x[1]}><small>{x[1]}</small><strong>{x[0]}</strong><em>{x[2]}</em></article>)}</div><div className="chart-panel"><div><h2>Conversation → booking</h2><p>Last seven demo days</p></div><div className="big-chart">{[42,58,48,72,65,83,91].map((v,i)=><span key={i} style={{height:`${v}%`}}><i>{v}</i></span>)}</div></div></section>}
+
+function DemoModal({type,onClose,onAdd,leads}){const[q,setQ]=useState('');const[name,setName]=useState('');const[place,setPlace]=useState('Kashmir');if(!type)return null;const submit=e=>{e.preventDefault();onAdd({name:name||'New traveller',initials:(name||'NT').split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase(),place,value:'₹0',stage:'New lead',color:'#d8e6dc',language:'English',time:'now'});onClose();toast.success('Lead added to the workspace')};return <div className="modal-backdrop" onMouseDown={onClose}><div className="demo-modal" role="dialog" aria-modal="true" onMouseDown={e=>e.stopPropagation()}><button className="modal-close" onClick={onClose}>×</button>{type==='search'&&<><span className="eyebrow">GLOBAL SEARCH</span><h2>Find anything</h2><input autoFocus value={q} onChange={e=>setQ(e.target.value)} placeholder="Search leads, journeys, automations…"/><div className="search-results">{leads.filter(x=>(x.name+x.place+x.stage).toLowerCase().includes(q.toLowerCase())).map(x=><button key={x.name} onClick={()=>{toast(`Opened ${x.name}`);onClose()}}><span className="avatar" style={{background:x.color}}>{x.initials}</span><span><b>{x.name}</b><small>{x.place} · {x.stage}</small></span><em>→</em></button>)}</div></>}{type==='notifications'&&<><span className="eyebrow">NOTIFICATIONS</span><h2>What needs attention</h2><div className="notification-list"><button onClick={()=>toast.success('Reminder marked complete')}><i>!</i><span><b>Neha’s follow-up is due</b><small>Automation paused for human review</small></span></button><button onClick={()=>toast.success('Conversation assigned')}><i>✦</i><span><b>New high-intent lead</b><small>Aarav scored 92 after itinerary view</small></span></button></div></>}{type==='lead'&&<form onSubmit={submit}><span className="eyebrow">NEW LEAD</span><h2>Add a traveller</h2><label>Name<input autoFocus value={name} onChange={e=>setName(e.target.value)} required placeholder="Full name"/></label><label>Destination<select value={place} onChange={e=>setPlace(e.target.value)}><option>Kashmir</option><option>Bali</option><option>Umrah</option><option>Dubai</option></select></label><button className="primary" type="submit">Create lead →</button></form>}</div></div>}
+
+export default function App(){
+  const[active,setActive]=useState('overview');const[open,setOpen]=useState(false);const[modal,setModal]=useState(null);const[scroll,setScroll]=useState({progress:0,showTop:false});const[leads,setLeads]=useState(()=>{try{return JSON.parse(localStorage.getItem('safar_demo_leads'))||seedLeads}catch{return seedLeads}})
+  useEffect(()=>{const update=()=>{const max=document.documentElement.scrollHeight-innerHeight;setScroll({progress:max>0?Math.min(100,(scrollY/max)*100):0,showTop:scrollY>420})};update();addEventListener('scroll',update,{passive:true});return()=>removeEventListener('scroll',update)},[])
+  useEffect(()=>{const move=e=>{document.documentElement.style.setProperty('--pointer-x',`${e.clientX}px`);document.documentElement.style.setProperty('--pointer-y',`${e.clientY}px`);document.documentElement.style.setProperty('--tilt-x',`${((e.clientX/innerWidth)-.5)*1.2}deg`);document.documentElement.style.setProperty('--tilt-y',`${((e.clientY/innerHeight)-.5)*-1.2}deg`)};addEventListener('pointermove',move,{passive:true});return()=>removeEventListener('pointermove',move)},[])
+  useEffect(()=>{const selector='.workspace,.connect-card,.hero,.live-run-card,.metrics>div,.experience-card,.panel,.inbox-shell,.contact-list,.conversation,.conv-head,.messages .bubble,.reply,.insights,.builder-form,.journey-preview,.automation-banner,.rule-list,.guardrail,.source-card,.analytics-cards article,.chart-panel,.demo-modal';const surfaces=[...document.querySelectorAll(selector)];surfaces.forEach(el=>el.dataset.spatial='');const move=e=>{const el=e.currentTarget;const rect=el.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width;const y=(e.clientY-rect.top)/rect.height;el.style.setProperty('--local-x',`${x*100}%`);el.style.setProperty('--local-y',`${y*100}%`);el.style.setProperty('--spatial-ry',`${(x-.5)*6}deg`);el.style.setProperty('--spatial-rx',`${(.5-y)*6}deg`)};const leave=e=>{e.currentTarget.style.setProperty('--spatial-ry','0deg');e.currentTarget.style.setProperty('--spatial-rx','0deg')};surfaces.forEach(el=>{el.addEventListener('pointermove',move,{passive:true});el.addEventListener('pointerleave',leave,{passive:true})});return()=>surfaces.forEach(el=>{el.removeEventListener('pointermove',move);el.removeEventListener('pointerleave',leave)})},[active,modal])
+  useEffect(()=>{const buttons=[...document.querySelectorAll('button:not(.experience-card):not(.switch)')];buttons.forEach(button=>button.dataset.spatialButton='');const move=e=>{const button=e.currentTarget;const rect=button.getBoundingClientRect();const x=(e.clientX-rect.left)/rect.width;const y=(e.clientY-rect.top)/rect.height;button.style.setProperty('--button-x',`${x*100}%`);button.style.setProperty('--button-y',`${y*100}%`);button.style.setProperty('--button-ry',`${(x-.5)*8}deg`);button.style.setProperty('--button-rx',`${(.5-y)*7}deg`)};const leave=e=>{e.currentTarget.style.setProperty('--button-ry','0deg');e.currentTarget.style.setProperty('--button-rx','0deg')};buttons.forEach(button=>{button.addEventListener('pointermove',move,{passive:true});button.addEventListener('pointerleave',leave,{passive:true})});return()=>buttons.forEach(button=>{button.removeEventListener('pointermove',move);button.removeEventListener('pointerleave',leave)})},[active,modal,open])
+  useEffect(()=>{scrollTo({top:0,behavior:'smooth'});const observer=new IntersectionObserver(entries=>entries.forEach(entry=>entry.isIntersecting&&entry.target.classList.add('is-visible')),{threshold:.14});const timer=setTimeout(()=>document.querySelectorAll('.scroll-reveal').forEach(el=>observer.observe(el)),30);return()=>{clearTimeout(timer);observer.disconnect()}},[active])
+  const addLead=lead=>setLeads(items=>{const next=[lead,...items];localStorage.setItem('safar_demo_leads',JSON.stringify(next));return next})
+  const page=active==='overview'?<Overview setActive={setActive} leads={leads}/>:active==='inbox'?<Inbox leads={leads}/>:active==='journey'?<Journey/>:active==='automation'?<Automations/>:active==='knowledge'?<Knowledge/>:<Analytics leads={leads}/>
+  return <div className="app"><div className="scroll-progress" style={{transform:`scaleX(${scroll.progress/100})`}}/><Sidebar active={active} setActive={setActive} open={open} setOpen={setOpen}/><div className="main"><Topbar setOpen={setOpen} onAction={setModal}/><div className="content"><div className="page-transition" key={active}>{page}</div></div></div>{open&&<button className="scrim" onClick={()=>setOpen(false)} aria-label="Close navigation overlay"/>}<button className={`back-top ${scroll.showTop?'show':''}`} onClick={()=>scrollTo({top:0,behavior:'smooth'})} aria-label="Back to top">↑<span>Top</span></button><DemoModal type={modal} onClose={()=>setModal(null)} onAdd={addLead} leads={leads}/><Toaster position="bottom-center" toastOptions={{style:{borderRadius:14,background:'#12231c',color:'#fff'}}}/></div>}
