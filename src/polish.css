@@ -38,3 +38,46 @@ body{background:radial-gradient(900px circle at var(--pointer-x) var(--pointer-y
 .demo-modal{background:linear-gradient(145deg,rgba(255,255,255,.84),rgba(239,247,241,.68));border:1px solid rgba(255,255,255,.94);box-shadow:0 40px 120px rgba(5,27,17,.52),inset 0 1px 0 #fff;backdrop-filter:blur(32px) saturate(170%)}
 @media(max-width:760px){.hero{transform:none}.side{background:rgba(248,252,248,.88)}.metrics>div:hover,.panel:hover{transform:none}}
 @media(prefers-reduced-motion:reduce){.hero{transform:none!important}}
+
+/* Spatial surfaces: local parallax, moving specular light and clear z hierarchy. */
+[data-spatial]{--local-x:50%;--local-y:30%;--spatial-rx:0deg;--spatial-ry:0deg;transform-style:preserve-3d;will-change:transform;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .32s ease,border-color .32s ease}
+[data-spatial]:not(.hero):not(.experience-card):hover{transform:perspective(1100px) rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry)) translateY(-4px);border-color:rgba(255,255,255,.96);box-shadow:0 26px 70px rgba(18,52,37,.16),0 8px 20px rgba(18,52,37,.08),inset 0 1px 0 #fff}
+[data-spatial]:after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;opacity:.18;background:radial-gradient(360px circle at var(--local-x) var(--local-y),rgba(255,255,255,.95),rgba(207,244,139,.18) 24%,transparent 55%);transition:opacity .28s ease}
+[data-spatial]:hover:after{opacity:.72}
+.hero[data-spatial]{transform:perspective(1400px) rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry))}.hero[data-spatial]:hover{box-shadow:0 34px 90px rgba(18,52,37,.2),0 10px 24px rgba(18,52,37,.09),inset 0 1px 0 #fff}
+.experience-card[data-spatial]:hover{transform:perspective(900px) rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry)) translateY(-10px) scale(1.018)}
+.live-run-card[data-spatial],.workspace[data-spatial],.connect-card[data-spatial]{--spatial-depth:18px}
+.metrics>div[data-spatial]>* ,.panel[data-spatial]>* ,.source-card[data-spatial]>* ,.analytics-cards article[data-spatial]>*{position:relative;z-index:7;transform:translateZ(12px)}
+.live-run-card[data-spatial]>* ,.builder-form[data-spatial]>* ,.journey-preview[data-spatial]>* ,.demo-modal[data-spatial]>*{position:relative;z-index:7}
+.topbar button,.side nav button,.contact-list button,.rule,.timeline>div,.reply,.conv-head{transition:transform .24s cubic-bezier(.2,.8,.2,1),background .24s,box-shadow .24s,border-color .24s}
+.topbar button:hover,.side nav button:hover{box-shadow:0 10px 24px rgba(20,53,38,.12),inset 0 1px 0 rgba(255,255,255,.9)}
+.contact-list button:hover,.contact-list button.selected{transform:translateX(5px);background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(226,239,229,.62));box-shadow:0 10px 24px rgba(22,55,40,.09),inset 0 1px 0 rgba(255,255,255,.9)}
+.rule:hover,.timeline>div:hover{transform:translateX(6px) translateZ(8px);background:rgba(255,255,255,.54);box-shadow:-4px 0 0 rgba(200,240,107,.75)}
+.score-ring{box-shadow:0 18px 35px rgba(31,73,52,.14),inset 0 5px 14px rgba(40,91,64,.08);transform:translateZ(22px)}
+.donut{box-shadow:0 18px 35px rgba(31,73,52,.12),inset 0 1px 0 rgba(255,255,255,.7)}
+.mini-bars i,.big-chart span{box-shadow:0 10px 22px rgba(8,35,23,.2),inset 1px 0 0 rgba(255,255,255,.25);transform-origin:bottom;transition:transform .28s,filter .28s,box-shadow .28s}
+.mini-bars i:hover,.big-chart span:hover{transform:translateY(-5px) scaleX(1.06);filter:brightness(1.12);box-shadow:0 18px 32px rgba(8,35,23,.3)}
+.modal-backdrop{background:radial-gradient(circle at var(--pointer-x) var(--pointer-y),rgba(62,103,79,.3),rgba(8,29,20,.78) 42%);perspective:1200px}
+.inbox-shell[data-spatial]{overflow:visible;background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(220,235,224,.48));box-shadow:0 35px 90px rgba(16,50,34,.22),0 8px 24px rgba(16,50,34,.1),inset 0 1px 0 #fff}
+.contact-list[data-spatial],.conversation[data-spatial],.insights[data-spatial]{position:relative;border-radius:16px;background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(239,247,240,.5));box-shadow:0 18px 45px rgba(18,52,37,.13),inset 0 1px 0 #fff;z-index:2}
+.conversation[data-spatial]{z-index:3;transform:translateZ(28px)}
+.conv-head[data-spatial],.reply[data-spatial]{position:relative;z-index:4;background:rgba(255,255,255,.72);box-shadow:0 12px 30px rgba(19,54,37,.11),inset 0 1px 0 #fff}
+.messages{background:radial-gradient(circle at 75% 18%,rgba(199,240,107,.18),transparent 30%),radial-gradient(circle at 15% 80%,rgba(242,147,112,.1),transparent 34%)}
+.messages .bubble[data-spatial]{position:relative;border:1px solid rgba(255,255,255,.9);box-shadow:0 18px 38px rgba(20,55,38,.16),0 4px 10px rgba(20,55,38,.08),inset 0 1px 0 #fff;transform:translateZ(42px)}
+.messages .bubble[data-spatial]:hover{transform:perspective(700px) rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry)) translateY(-5px) scale(1.018);box-shadow:0 26px 48px rgba(20,55,38,.21),0 8px 16px rgba(20,55,38,.1),inset 0 1px 0 #fff}
+@media(max-width:760px){[data-spatial]:not(.hero):not(.experience-card):hover{transform:perspective(900px) rotateX(var(--spatial-rx)) rotateY(var(--spatial-ry)) translateY(-3px)}.hero[data-spatial],.hero[data-spatial]:hover{transform:none;box-shadow:0 28px 70px rgba(18,52,37,.18),0 8px 20px rgba(18,52,37,.09),inset 0 1px 0 #fff}.hero-copy{transform:translateZ(0)}.inbox-shell[data-spatial]{overflow:hidden}.conversation[data-spatial]{transform:translateZ(18px)}.messages .bubble[data-spatial]{transform:translateZ(28px)}}
+@media(prefers-reduced-motion:reduce){[data-spatial],[data-spatial]:hover{transform:none!important;will-change:auto}[data-spatial]:after{display:none}}
+
+/* Physical glass controls: raised face, directional sheen and pressed travel. */
+[data-spatial-button]{--button-x:50%;--button-y:20%;--button-rx:0deg;--button-ry:0deg;position:relative;isolation:isolate;transform-style:preserve-3d;transform:perspective(520px) rotateX(var(--button-rx)) rotateY(var(--button-ry)) translateY(0);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,filter .2s ease!important;will-change:transform}
+[data-spatial-button]:before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(100px circle at var(--button-x) var(--button-y),rgba(255,255,255,.72),transparent 62%);opacity:.22;transition:opacity .18s ease;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -2px 0 rgba(13,49,32,.12)}
+[data-spatial-button]:hover{transform:perspective(520px) rotateX(var(--button-rx)) rotateY(var(--button-ry)) translateY(-4px) translateZ(12px)!important;filter:saturate(1.08) brightness(1.025);box-shadow:0 13px 0 -8px rgba(17,47,32,.26),0 20px 32px rgba(17,47,32,.2),inset 0 1px 0 rgba(255,255,255,.86)!important}
+[data-spatial-button]:hover:before{opacity:.68}
+[data-spatial-button]:active{transform:perspective(520px) rotateX(0deg) rotateY(0deg) translateY(2px) translateZ(0)!important;box-shadow:0 3px 0 -1px rgba(17,47,32,.24),0 5px 10px rgba(17,47,32,.14),inset 0 2px 5px rgba(8,35,21,.16)!important;transition-duration:.07s!important}
+.primary[data-spatial-button]{box-shadow:0 7px 0 #0b291b,0 14px 24px rgba(14,48,30,.24),inset 0 1px 0 rgba(255,255,255,.3)!important;text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.primary[data-spatial-button]:hover{box-shadow:0 9px 0 #0b291b,0 22px 36px rgba(14,48,30,.32),inset 0 1px 0 rgba(255,255,255,.34)!important}
+.ghost[data-spatial-button],.top-actions>button[data-spatial-button],.hero-controls button[data-spatial-button]{box-shadow:0 5px 0 rgba(42,72,56,.12),0 12px 22px rgba(25,58,42,.12),inset 0 1px 0 #fff}
+.side nav button[data-spatial-button]{transform-origin:left center}.side nav button[data-spatial-button]:hover{transform:perspective(520px) rotateX(var(--button-rx)) rotateY(var(--button-ry)) translateX(5px) translateY(-2px) translateZ(8px)!important}
+.switch{box-shadow:0 4px 0 rgba(32,63,47,.15),0 9px 18px rgba(24,55,39,.13),inset 0 1px 2px rgba(12,39,25,.12)}.switch:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(32,63,47,.16),inset 0 2px 4px rgba(12,39,25,.16)}
+@media(max-width:760px){[data-spatial-button]:hover{transform:perspective(480px) rotateX(var(--button-rx)) rotateY(var(--button-ry)) translateY(-3px) translateZ(8px)!important}}
+@media(prefers-reduced-motion:reduce){[data-spatial-button],[data-spatial-button]:hover,[data-spatial-button]:active{transform:none!important;will-change:auto}}
